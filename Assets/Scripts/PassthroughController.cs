@@ -2,31 +2,34 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.XR;
-using static OVRPlugin;
-
-
-
 
 public class PassthroughController : MonoBehaviour
 {
-    [SerializeField] private OVRManager ovrManager;
     [SerializeField] private OVRPassthroughLayer passthroughLayer;
     [SerializeField] private Camera cam;
     [SerializeField] private TMP_Text texto;
+    [SerializeField] private TMP_Text textoModo;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        if (ovrManager == null)
-        {
-            ovrManager = Object.FindFirstObjectByType<OVRManager>();
-        }
         if (passthroughLayer == null)
         {
             passthroughLayer = Object.FindFirstObjectByType<OVRPassthroughLayer>();
         }
+
+        if (cam == null)
+        {
+            cam = Camera.main;
+        }
+
         if (texto == null)
         {
-            texto = Object.FindFirstObjectByType<TMP_Text>();
+            texto = Object.FindFirstObjectByType<TextMeshProUGUI>();
+        }
+
+        if (textoModo == null)
+        {
+            textoModo = Object.FindFirstObjectByType<TextMeshPro>();
         }
     }
 
@@ -37,15 +40,9 @@ public class PassthroughController : MonoBehaviour
             Vector2 moveInput = ctx.ReadValue<Vector2>();
             if (DetectHand(ctx) == "LEFT")
             {
-                texto.text = $"Move Input: {moveInput} from left";
+                texto.text = $"Move Input: {moveInput} from {DetectHand(ctx)}";
             }
-            else if (DetectHand(ctx) == "RIGHT")
-            {
-                texto.text = $"Move from right";
-            }
-           
         }
-      
     }
     public void Grip(InputAction.CallbackContext ctx)
     {
@@ -88,8 +85,11 @@ public class PassthroughController : MonoBehaviour
     // Detecta si es mano izquierda o derecha
     private string DetectHand(InputAction.CallbackContext ctx)
     {
-        XRController controller = (XRController)ctx.control.device;
+        XRController controller = ctx.control.device as XRController;
 
+        if (controller == null)
+            return "UNKNOWN";
+        
         if (controller == XRController.leftHand)
             return "LEFT";
 
@@ -101,19 +101,18 @@ public class PassthroughController : MonoBehaviour
 
     public void TogglePassthrough()
     {
-        //if (ovrManager != null)
-        //{
-        //    ovrManager.isInsightPassthroughEnabled = !ovrManager.isInsightPassthroughEnabled;
-        //}
         if (passthroughLayer != null)
         {
             passthroughLayer.hidden = !passthroughLayer.hidden;
+            ToggleBackground();
+            textoModo.text = passthroughLayer.hidden
+                     ? "Realidad virtual"
+                     : "Realidad mixta";   
         }
-        ToggleBackground();
     }
     public void ToggleBackground()
     {
-        cam.clearFlags = cam.clearFlags == CameraClearFlags.SolidColor
+        cam.clearFlags = passthroughLayer.hidden
             ? CameraClearFlags.Skybox
             : CameraClearFlags.SolidColor;
     }
